@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "275440772041",
+    "project_id": "codelearning-1c55f",
+    "storage_bucket": "codelearning-1c55f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:275440772041:android:c428aa86be7b06630cbe18",
+        "android_client_info": {
+          "package_name": "com.project.codelearn"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCg0EQk-RWn61wj2kpJ1gB_eVFYZxZmOvw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

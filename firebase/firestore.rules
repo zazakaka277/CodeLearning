@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin() { return signedIn() && myRole() == 'ADMIN'; }
+    function isStaff() { return signedIn() && (myRole() == 'ADMIN' || myRole() == 'INSTRUCTOR'); }
+
+    // Profiles. Users can create their own STUDENT profile and edit it, but never change their own role.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.role == 'STUDENT';
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+
+      // progress, wishlist, submissions, quizResults, certificates
+      match /{sub}/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Enrollments: one document per (user, course)
+    match /enrollments/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isStaff());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Public reviews, one per user per course
+    match /reviews/{id} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow delete: if isAdmin();
+    }
+
+    // Broadcast announcements
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Course drafts submitted by instructors, reviewed by admins
+    match /courseDrafts/{id} {
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isStaff() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'PENDING';
+      allow update, delete: if isAdmin();
+    }
+
+    // Optional server-managed catalog
+    match /courses/{id} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+  }
+}
